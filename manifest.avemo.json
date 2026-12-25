@@ -1,0 +1,529 @@
+{
+  "schemaVersion": "1",
+  "slug": "data-analytics-studio",
+  "version": "1.0.0",
+  "name": "Data Analytics Studio",
+  "summary": "Zero-secret DuckDB SQL analytics, statistical profiling, two-table financial reconciliation, executive Excel workbooks with live formulas, and publication-grade CJK+EN Matplotlib charts via MCP.",
+  "description": "Turn raw CSV, TSV, Parquet, JSON, JSONL, Excel (.xlsx), SQLite (.db), and remote HTTP(S) datasets into statistical profiles, cross-format SQL analyses, financial reconciliations, executive multi-sheet Excel workbooks, and publication-grade charts — **100% locally with zero required secrets**.\n\n### Security & Reliability Architecture\n- **Zero-Secret Quick Start**: Works immediately on local files and public `http(s)://` datasets with zero credentials required; optional S3 keys and HTTP auth headers are supported and strictly redacted from all outputs and error traces.\n- **Unified Multi-Format Loader**: Reads `.csv`, `.tsv`, `.parquet`, `.json`, `.jsonl`/`.ndjson`, `.xlsx` (via `openpyxl` with sheet selection — no flaky DuckDB extension downloads), `.sqlite`/`.db` (via Python `sqlite3`), and remote `http(s)://` URLs with SSRF private-IP & redirect protection.\n- **Defense-in-Depth Read-Only SQL Sandbox**: Every query passes a strict lexer-based read-only SQL validator (`SELECT`, `WITH`, `DESCRIBE`, `SUMMARIZE`, `SHOW`, `EXPLAIN`, `VALUES`, `PIVOT`, `UNPIVOT` only) AND executes inside an isolated in-memory DuckDB instance with `enable_external_access=false` and `lock_configuration=true`.\n- **Executive Excel & CJK+EN Charts**: Generates multi-sheet styled `.xlsx` workbooks (`corporate_navy`, `slate_minimal`, `warm_sand`) with frozen panes, autofilter, CJK-aware auto column widths, and real `=SUM(...)`/`=AVERAGE(...)` formulas, plus headless Matplotlib PNG/SVG charts across 11 chart types with auto-discovered CJK + Latin fonts.\n\n### All 8 Production Tools\n1. `data_doctor` — Inspect DuckDB, OpenPyXL, Matplotlib, discovered CJK+Latin fonts, limits, output dir, and redacted credential flags.\n2. `data_inspect_workbook` — Inspect `.xlsx` sheets & headers OR `.sqlite`/`.db` tables, schemas & preview rows.\n3. `data_profile` — Fast statistical profiling (types, null %, distinct count, quantiles, top-k, duplicates, samples).\n4. `data_query_sql` — Cross-format read-only DuckDB SQL queries over named datasets (isolated, locked, zero disk writes).\n5. `data_transform_export` — Run read-only SQL and atomically export full results to `.csv`, `.parquet`, `.json`, `.jsonl`, or `.xlsx`.\n6. `data_reconcile` — Two-table financial/operational reconciliation with tolerance, duplicate policies & optional 5-sheet `.xlsx` report.\n7. `data_export_excel` — Build executive multi-sheet `.xlsx` workbooks from inline rows and/or DuckDB SQL with live Excel formulas.\n8. `data_render_chart` — Render 11 business chart types (`line`, `bar`, `barh`, `stacked_bar`, `area`, `scatter`, `pie`, `donut`, `funnel`, `heatmap`, `dual_axis`) in PNG or SVG.",
+  "category": "automation",
+  "tags": [
+    "analytics",
+    "duckdb",
+    "sql",
+    "excel",
+    "charts",
+    "reconciliation",
+    "parquet",
+    "csv",
+    "bi",
+    "mcp"
+  ],
+  "homepageUrl": "https://github.com/juliusyolo/data-analytics-studio-mcp",
+  "docsUrl": "https://github.com/juliusyolo/data-analytics-studio-mcp#readme",
+  "driver": {
+    "kind": "mcp",
+    "transport": "stdio",
+    "command": "uvx",
+    "timeoutMs": 120000,
+    "args": [
+      "--quiet",
+      "--from",
+      "git+https://github.com/juliusyolo/data-analytics-studio-mcp@v1.0.0",
+      "data-analytics-studio-mcp"
+    ],
+    "env": {
+      "DATA_ANALYTICS_OUTPUT_DIR": "{{config.outputDir}}",
+      "DATA_ANALYTICS_MEMORY_LIMIT": "{{config.memoryLimit}}",
+      "DATA_ANALYTICS_THREADS": "{{config.threads}}",
+      "DATA_ANALYTICS_DEFAULT_MAX_ROWS": "{{config.defaultMaxRows}}",
+      "DATA_ANALYTICS_CHART_DPI": "{{config.chartDpi}}",
+      "DATA_ANALYTICS_S3_ACCESS_KEY_ID": "{{secret.s3AccessKeyId}}",
+      "DATA_ANALYTICS_S3_SECRET_ACCESS_KEY": "{{secret.s3SecretAccessKey}}",
+      "DATA_ANALYTICS_HTTP_AUTH_HEADER": "{{secret.httpAuthHeader}}"
+    }
+  },
+  "configSchema": {
+    "outputDir": {
+      "label": "Output Directory",
+      "description": "Default local directory where exported datasets, reconciliation workbooks, Excel reports, and charts are saved.",
+      "type": "string",
+      "required": false,
+      "defaultValue": "~/data-analytics-outputs"
+    },
+    "memoryLimit": {
+      "label": "DuckDB Memory Limit",
+      "description": "Per-query DuckDB memory cap (e.g. '512MB', '2GB', '4GB').",
+      "type": "string",
+      "required": false,
+      "defaultValue": "2GB"
+    },
+    "threads": {
+      "label": "DuckDB Threads",
+      "description": "Maximum CPU worker threads per DuckDB query session (1-64).",
+      "type": "number",
+      "required": false,
+      "defaultValue": 2
+    },
+    "defaultMaxRows": {
+      "label": "Default Max Returned Rows",
+      "description": "Default row cap returned in `data_query_sql` JSON responses when `max_rows` is omitted.",
+      "type": "number",
+      "required": false,
+      "defaultValue": 200
+    },
+    "chartDpi": {
+      "label": "Default Chart DPI",
+      "description": "Default raster resolution (DPI) for rendered PNG charts (72-600).",
+      "type": "number",
+      "required": false,
+      "defaultValue": 200
+    }
+  },
+  "secretsSchema": {
+    "s3AccessKeyId": {
+      "label": "S3 / R2 Access Key ID",
+      "description": "Optional Access Key ID for direct s3:// dataset reads (not required for local files or public HTTP(S) URLs).",
+      "required": false
+    },
+    "s3SecretAccessKey": {
+      "label": "S3 / R2 Secret Access Key",
+      "description": "Optional Secret Access Key paired with s3AccessKeyId (never logged or returned by any tool).",
+      "required": false
+    },
+    "httpAuthHeader": {
+      "label": "HTTP Authorization Header",
+      "description": "Optional HTTP authentication header (e.g. 'Bearer <token>' or 'X-API-Key: <key>') sent when fetching authenticated http(s):// datasets (never logged or returned).",
+      "required": false
+    }
+  },
+  "actions": [
+    {
+      "name": "data_doctor",
+      "description": "Check DuckDB, OpenPyXL, Matplotlib, and httpx versions, discovered CJK & Latin fonts, configured memory limit, thread cap, output directory writability, and optional credential presence flags (never exposing secrets).",
+      "risk": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_inspect_workbook",
+      "description": "List sheets, row/column counts, headers, and preview rows of an .xlsx workbook OR list tables/views, schemas, row counts, and preview rows of a .sqlite/.db database (accepts local path or http(s):// URL).",
+      "risk": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string", "minLength": 1 },
+          "preview_rows": { "type": "integer", "minimum": 0, "maximum": 50 },
+          "headers": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "required": ["source"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_profile",
+      "description": "Fast statistical profiling of any CSV, TSV, Parquet, JSON, JSONL, XLSX, or SQLite dataset (local path or http(s):// URL): row/column counts, inferred DuckDB types, null counts & %, distinct counts, min/max/mean/stddev/median/p95 for numerics, top-k frequent values for categoricals, duplicate row detection, and sample rows.",
+      "risk": "read",
+      "timeoutMs": 120000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "format": {
+                    "type": "string",
+                    "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                  },
+                  "sheet": { "type": "string", "minLength": 1 },
+                  "table": { "type": "string", "minLength": 1 },
+                  "delimiter": { "type": "string", "minLength": 1 },
+                  "header": { "type": "boolean" },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" }
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "top_k": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "sample_rows": { "type": "integer", "minimum": 0, "maximum": 50 }
+        },
+        "required": ["source"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_query_sql",
+      "description": "Register one or more named multi-format datasets into an isolated in-memory DuckDB instance with external file access disabled, validate and run read-only analytical SQL (SELECT/WITH/window functions/JOINs/PIVOT), and return columns, rows (capped at max_rows), total row count, and execution time.",
+      "risk": "read",
+      "timeoutMs": 120000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "format": {
+                      "type": "string",
+                      "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                    },
+                    "sheet": { "type": "string", "minLength": 1 },
+                    "table": { "type": "string", "minLength": 1 },
+                    "delimiter": { "type": "string", "minLength": 1 },
+                    "header": { "type": "boolean" },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": { "type": "string" }
+                    }
+                  },
+                  "required": ["path"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "sql": { "type": "string", "minLength": 1 },
+          "max_rows": { "type": "integer", "minimum": 1, "maximum": 10000 }
+        },
+        "required": ["sources", "sql"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_transform_export",
+      "description": "Run a validated read-only SQL query across one or more multi-format datasets and atomically export the full result set to .csv, .parquet, .json, .jsonl, or .xlsx in output_dir/output_name, returning path, rows written, byte size, and SHA-256.",
+      "risk": "write",
+      "timeoutMs": 180000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "format": {
+                      "type": "string",
+                      "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                    },
+                    "sheet": { "type": "string", "minLength": 1 },
+                    "table": { "type": "string", "minLength": 1 },
+                    "delimiter": { "type": "string", "minLength": 1 },
+                    "header": { "type": "boolean" },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": { "type": "string" }
+                    }
+                  },
+                  "required": ["path"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "sql": { "type": "string", "minLength": 1 },
+          "output_format": {
+            "type": "string",
+            "enum": ["csv", "parquet", "json", "jsonl", "xlsx"]
+          },
+          "output_dir": { "type": "string" },
+          "output_name": { "type": "string" },
+          "sheet_name": { "type": "string", "minLength": 1 },
+          "theme": {
+            "type": "string",
+            "enum": ["corporate_navy", "slate_minimal", "warm_sand"]
+          }
+        },
+        "required": ["sources", "sql", "output_format"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_reconcile",
+      "description": "Two-table financial or operational reconciliation engine comparing left_source against right_source by join_keys with numeric tolerance, duplicate key policies (error/first/aggregate), net difference summary, sample diffs, and optional 5-sheet reconciliation .xlsx report (Summary, Mismatches, Left_Only, Right_Only, Matched).",
+      "risk": "write",
+      "timeoutMs": 180000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "left_source": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "format": {
+                    "type": "string",
+                    "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                  },
+                  "sheet": { "type": "string", "minLength": 1 },
+                  "table": { "type": "string", "minLength": 1 },
+                  "delimiter": { "type": "string", "minLength": 1 },
+                  "header": { "type": "boolean" },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" }
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "right_source": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "format": {
+                    "type": "string",
+                    "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                  },
+                  "sheet": { "type": "string", "minLength": 1 },
+                  "table": { "type": "string", "minLength": 1 },
+                  "delimiter": { "type": "string", "minLength": 1 },
+                  "header": { "type": "boolean" },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" }
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "join_keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "compare_columns": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "tolerance": { "type": "number", "minimum": 0 },
+          "duplicate_key_policy": {
+            "type": "string",
+            "enum": ["error", "first", "aggregate"]
+          },
+          "left_label": { "type": "string", "minLength": 1 },
+          "right_label": { "type": "string", "minLength": 1 },
+          "max_sample_rows": { "type": "integer", "minimum": 1, "maximum": 500 },
+          "write_excel_report": { "type": "boolean" },
+          "output_dir": { "type": "string" },
+          "output_name": { "type": "string" },
+          "theme": {
+            "type": "string",
+            "enum": ["corporate_navy", "slate_minimal", "warm_sand"]
+          }
+        },
+        "required": ["left_source", "right_source", "join_keys"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_export_excel",
+      "description": "Create an executive-ready multi-sheet .xlsx workbook from inline JSON rows and/or DuckDB SQL queries over sources, with corporate styling themes, column number formats, frozen panes, autofilter, CJK-aware auto column widths, and live Excel =SUM()/=AVERAGE() summary formulas.",
+      "risk": "write",
+      "timeoutMs": 180000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sheets": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "rows": { "type": "array" },
+                "sql": { "type": "string", "minLength": 1 },
+                "columns": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "title": { "type": "string" },
+                "subtitle": { "type": "string" },
+                "column_formats": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                },
+                "summary_formulas": { "type": "boolean" }
+              },
+              "required": ["name"],
+              "additionalProperties": false
+            }
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "format": {
+                      "type": "string",
+                      "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                    },
+                    "sheet": { "type": "string", "minLength": 1 },
+                    "table": { "type": "string", "minLength": 1 },
+                    "delimiter": { "type": "string", "minLength": 1 },
+                    "header": { "type": "boolean" },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": { "type": "string" }
+                    }
+                  },
+                  "required": ["path"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "theme": {
+            "type": "string",
+            "enum": ["corporate_navy", "slate_minimal", "warm_sand"]
+          },
+          "freeze_panes": { "type": "boolean" },
+          "autofilter": { "type": "boolean" },
+          "summary_formulas": { "type": "boolean" },
+          "include_summary_sheet": { "type": "boolean" },
+          "output_dir": { "type": "string" },
+          "output_name": { "type": "string" }
+        },
+        "required": ["sheets"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_render_chart",
+      "description": "Render publication-grade PNG or SVG business charts (line, bar, barh, stacked_bar, area, scatter, pie, donut, funnel, heatmap, dual_axis) from inline data OR a read-only DuckDB SQL query over sources, with auto-discovered CJK + English fonts, light/dark themes, value labels, and secondary y-axis support.",
+      "risk": "write",
+      "timeoutMs": 120000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chart_type": {
+            "type": "string",
+            "enum": [
+              "line",
+              "bar",
+              "barh",
+              "stacked_bar",
+              "area",
+              "scatter",
+              "pie",
+              "donut",
+              "funnel",
+              "heatmap",
+              "dual_axis"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "object" }
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "format": {
+                      "type": "string",
+                      "enum": ["csv", "tsv", "parquet", "json", "jsonl", "xlsx", "sqlite"]
+                    },
+                    "sheet": { "type": "string", "minLength": 1 },
+                    "table": { "type": "string", "minLength": 1 },
+                    "delimiter": { "type": "string", "minLength": 1 },
+                    "header": { "type": "boolean" },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": { "type": "string" }
+                    }
+                  },
+                  "required": ["path"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "sql": { "type": "string", "minLength": 1 },
+          "x": { "type": "string", "minLength": 1 },
+          "y": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            ]
+          },
+          "y2": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            ]
+          },
+          "series": { "type": "string", "minLength": 1 },
+          "value": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "x_label": { "type": "string" },
+          "y_label": { "type": "string" },
+          "y2_label": { "type": "string" },
+          "theme": { "type": "string", "enum": ["light", "dark"] },
+          "output_format": { "type": "string", "enum": ["png", "svg"] },
+          "width": { "type": "number", "minimum": 3, "maximum": 30 },
+          "height": { "type": "number", "minimum": 2, "maximum": 24 },
+          "dpi": { "type": "integer", "minimum": 72, "maximum": 600 },
+          "show_values": { "type": "boolean" },
+          "rotate_x": { "type": "integer", "minimum": 0, "maximum": 90 },
+          "primary_style": { "type": "string", "enum": ["bar", "line"] },
+          "output_dir": { "type": "string" },
+          "output_name": { "type": "string" }
+        },
+        "required": ["chart_type"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
