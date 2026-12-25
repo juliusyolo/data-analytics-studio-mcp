@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "data-analytics-studio-mcp"
-version = "1.0.0"
+version = "1.0.1"
 description = "Zero-secret, local & remote DuckDB SQL analytics, statistical profiling, multi-format table loading (CSV/TSV/Parquet/JSON/JSONL/XLSX/SQLite/HTTP), financial reconciliation, executive Excel workbooks with live formulas, and CJK+EN publication-grade Matplotlib charts via MCP."
 readme = "README.md"
 requires-python = ">=3.10"

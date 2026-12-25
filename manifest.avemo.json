@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1",
   "slug": "data-analytics-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Data Analytics Studio",
   "summary": "Zero-secret DuckDB SQL analytics, statistical profiling, two-table financial reconciliation, executive Excel workbooks with live formulas, and publication-grade CJK+EN Matplotlib charts via MCP.",
   "description": "Turn raw CSV, TSV, Parquet, JSON, JSONL, Excel (.xlsx), SQLite (.db), and remote HTTP(S) datasets into statistical profiles, cross-format SQL analyses, financial reconciliations, executive multi-sheet Excel workbooks, and publication-grade charts — **100% locally with zero required secrets**.\n\n### Security & Reliability Architecture\n- **Zero-Secret Quick Start**: Works immediately on local files and public `http(s)://` datasets with zero credentials required; optional S3 keys and HTTP auth headers are supported and strictly redacted from all outputs and error traces.\n- **Unified Multi-Format Loader**: Reads `.csv`, `.tsv`, `.parquet`, `.json`, `.jsonl`/`.ndjson`, `.xlsx` (via `openpyxl` with sheet selection — no flaky DuckDB extension downloads), `.sqlite`/`.db` (via Python `sqlite3`), and remote `http(s)://` URLs with SSRF private-IP & redirect protection.\n- **Defense-in-Depth Read-Only SQL Sandbox**: Every query passes a strict lexer-based read-only SQL validator (`SELECT`, `WITH`, `DESCRIBE`, `SUMMARIZE`, `SHOW`, `EXPLAIN`, `VALUES`, `PIVOT`, `UNPIVOT` only) AND executes inside an isolated in-memory DuckDB instance with `enable_external_access=false` and `lock_configuration=true`.\n- **Executive Excel & CJK+EN Charts**: Generates multi-sheet styled `.xlsx` workbooks (`corporate_navy`, `slate_minimal`, `warm_sand`) with frozen panes, autofilter, CJK-aware auto column widths, and real `=SUM(...)`/`=AVERAGE(...)` formulas, plus headless Matplotlib PNG/SVG charts across 11 chart types with auto-discovered CJK + Latin fonts.\n\n### All 8 Production Tools\n1. `data_doctor` — Inspect DuckDB, OpenPyXL, Matplotlib, discovered CJK+Latin fonts, limits, output dir, and redacted credential flags.\n2. `data_inspect_workbook` — Inspect `.xlsx` sheets & headers OR `.sqlite`/`.db` tables, schemas & preview rows.\n3. `data_profile` — Fast statistical profiling (types, null %, distinct count, quantiles, top-k, duplicates, samples).\n4. `data_query_sql` — Cross-format read-only DuckDB SQL queries over named datasets (isolated, locked, zero disk writes).\n5. `data_transform_export` — Run read-only SQL and atomically export full results to `.csv`, `.parquet`, `.json`, `.jsonl`, or `.xlsx`.\n6. `data_reconcile` — Two-table financial/operational reconciliation with tolerance, duplicate policies & optional 5-sheet `.xlsx` report.\n7. `data_export_excel` — Build executive multi-sheet `.xlsx` workbooks from inline rows and/or DuckDB SQL with live Excel formulas.\n8. `data_render_chart` — Render 11 business chart types (`line`, `bar`, `barh`, `stacked_bar`, `area`, `scatter`, `pie`, `donut`, `funnel`, `heatmap`, `dual_axis`) in PNG or SVG.",
@@ -28,7 +28,7 @@
     "args": [
       "--quiet",
       "--from",
-      "git+https://github.com/juliusyolo/data-analytics-studio-mcp@v1.0.0",
+      "git+https://github.com/juliusyolo/data-analytics-studio-mcp@v1.0.1",
       "data-analytics-studio-mcp"
     ],
     "env": {

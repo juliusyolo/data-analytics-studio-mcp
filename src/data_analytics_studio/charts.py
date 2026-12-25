@@ -373,6 +373,30 @@ def render_business_chart(
         fig.patch.set_facecolor(style["fig_bg"])
         ax.set_facecolor(style["axes_bg"])
 
+        has_top_legend = False
+
+        def _place_top_legend(
+            handles: Optional[List[Any]] = None,
+            labels: Optional[List[str]] = None,
+            n_items: int = 2,
+        ) -> None:
+            nonlocal has_top_legend
+            has_top_legend = True
+            ncol = min(max(1, n_items), 5)
+            kwargs: Dict[str, Any] = {
+                "frameon": False,
+                "loc": "lower center",
+                "bbox_to_anchor": (0.5, 1.02),
+                "ncol": ncol,
+                "fontsize": 9.5,
+                "columnspacing": 1.2,
+                "handletextpad": 0.5,
+            }
+            if handles is not None and labels is not None:
+                ax.legend(handles, labels, **kwargs)
+            else:
+                ax.legend(**kwargs)
+
         def _style_cartesian(axis: Any, grid_axis: str = "y", keep_right_spine: bool = False) -> None:
             axis.spines["top"].set_visible(False)
             if not keep_right_spine:
@@ -416,7 +440,7 @@ def render_business_chart(
                 ax.set_xticklabels(x_labels, rotation=rot, ha="right" if rot else "center")
                 _style_cartesian(ax, "y")
                 if len(series_map) > 1:
-                    ax.legend(frameon=False, loc="best", fontsize=9.5)
+                    _place_top_legend(n_items=len(series_map))
 
             elif ctype == "area":
                 x_labels, series_map = _extract_series_matrix(data, x_col, y_cols, series)
@@ -442,7 +466,7 @@ def render_business_chart(
                 ax.set_xticklabels(x_labels, rotation=rot, ha="right" if rot else "center")
                 _style_cartesian(ax, "y")
                 if len(series_map) > 1:
-                    ax.legend(frameon=False, loc="best", fontsize=9.5)
+                    _place_top_legend(n_items=len(series_map))
 
             elif ctype == "bar":
                 x_labels, series_map = _extract_series_matrix(data, x_col, y_cols, series)
@@ -480,7 +504,7 @@ def render_business_chart(
                 _style_cartesian(ax, "y")
                 ax.margins(y=0.14)
                 if n_series > 1:
-                    ax.legend(frameon=False, loc="best", fontsize=9.5)
+                    _place_top_legend(n_items=n_series)
 
             elif ctype == "barh":
                 x_labels, series_map = _extract_series_matrix(data, x_col, y_cols, series)
@@ -518,7 +542,7 @@ def render_business_chart(
                 _style_cartesian(ax, "x")
                 ax.margins(x=0.16)
                 if n_series > 1:
-                    ax.legend(frameon=False, loc="best", fontsize=9.5)
+                    _place_top_legend(n_items=n_series)
 
             elif ctype == "stacked_bar":
                 x_labels, series_map = _extract_series_matrix(data, x_col, y_cols, series)
@@ -547,7 +571,8 @@ def render_business_chart(
                 ax.set_xticklabels(x_labels, rotation=rot, ha="right" if rot else "center")
                 _style_cartesian(ax, "y")
                 ax.margins(y=0.14)
-                ax.legend(frameon=False, loc="best", fontsize=9.5)
+                if len(series_map) > 1:
+                    _place_top_legend(n_items=len(series_map))
 
             elif ctype == "scatter":
                 y_key = y_cols[0]
@@ -575,7 +600,7 @@ def render_business_chart(
                             zorder=3,
                         )
                     if len(groups) > 1:
-                        ax.legend(frameon=False, loc="best", fontsize=9.5)
+                        _place_top_legend(n_items=len(groups))
                 else:
                     gx = [_to_float(r.get(x_col)) for r in data]
                     gy = [_to_float(r.get(y_key)) for r in data]
@@ -847,7 +872,7 @@ def render_business_chart(
                 ax.margins(y=0.14)
                 ax2.margins(y=0.18)
                 ax2.set_ylabel(y2_label or ", ".join(y2_cols), fontsize=10.5, color=style["text"])
-                ax.legend(handles, labels_leg, frameon=False, loc="upper left", fontsize=9.5)
+                _place_top_legend(handles=handles, labels=labels_leg, n_items=len(labels_leg))
 
             # Axis labels (skip for pie/donut/funnel)
             if ctype not in ("pie", "donut", "funnel"):
@@ -861,16 +886,18 @@ def render_business_chart(
                     if y_label or ctype in ("line", "bar", "stacked_bar", "area", "scatter", "dual_axis"):
                         ax.set_ylabel(y_label or ", ".join(y_cols), fontsize=10.5, labelpad=8)
 
-            # Title & subtitle
+            # Title & subtitle (extra headroom when a top horizontal legend is placed above axes)
+            title_pad = 30 if has_top_legend else 12
             if title and subtitle:
-                fig.suptitle(title, fontsize=14, fontweight="bold", color=style["text"], y=0.98)
-                ax.set_title(subtitle, fontsize=10.5, color=style["muted_text"], pad=12)
+                fig.suptitle(title, fontsize=14, fontweight="bold", color=style["text"], y=0.99 if has_top_legend else 0.98)
+                ax.set_title(subtitle, fontsize=10.5, color=style["muted_text"], pad=title_pad)
             elif title:
-                ax.set_title(title, fontsize=14, fontweight="bold", color=style["text"], pad=14)
+                ax.set_title(title, fontsize=14, fontweight="bold", color=style["text"], pad=32 if has_top_legend else 14)
             elif subtitle:
-                ax.set_title(subtitle, fontsize=10.5, color=style["muted_text"], pad=12)
+                ax.set_title(subtitle, fontsize=10.5, color=style["muted_text"], pad=title_pad)
 
-            fig.tight_layout(rect=[0, 0, 1, 0.94] if (title and subtitle) else [0, 0, 1, 1])
+            top_rect = 0.92 if (title and subtitle and has_top_legend) else (0.94 if (title and subtitle) else 0.96 if has_top_legend else 1.0)
+            fig.tight_layout(rect=[0, 0, 1, top_rect])
 
             fd, tmp_name = tempfile.mkstemp(prefix=".das_chart_", suffix=f".{fmt}", dir=str(output_path.parent))
             os.close(fd)

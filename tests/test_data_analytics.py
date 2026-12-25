@@ -107,7 +107,7 @@ def test_manifest_validity_and_tool_parity() -> None:
 
     assert manifest["schemaVersion"] == "1"
     assert manifest["slug"] == "data-analytics-studio"
-    assert manifest["version"] == __version__ == "1.0.0"
+    assert manifest["version"] == __version__ == "1.0.1"
     assert manifest["category"] == "automation"
     assert isinstance(manifest["tags"], list)
     assert 1 <= len(manifest["tags"]) <= 10
@@ -116,7 +116,7 @@ def test_manifest_validity_and_tool_parity() -> None:
     assert manifest["driver"]["args"] == [
         "--quiet",
         "--from",
-        "git+https://github.com/juliusyolo/data-analytics-studio-mcp@v1.0.0",
+        "git+https://github.com/juliusyolo/data-analytics-studio-mcp@v1.0.1",
         "data-analytics-studio-mcp",
     ]
 
